@@ -1,0 +1,296 @@
+# 日本語音声エージェント評価シナリオ集 v0.1
+# Core-Smith（音声基盤の鍛冶屋） / coresmithlab
+# すべて合成シナリオ。実在の顧客・会社・通話データは含まない。
+
+version: "0.1"
+language: ja-JP
+author: Core-Smith
+
+scenarios:
+  - id: ja-voice-001
+    category: numbers-and-ids
+    title: 同音の数字と単位
+    utterance: "予約番号は、よん・なな・に・きゅう、です。人数は4人から7人に変更してください"
+    conditions: [phone-quality, digit-by-digit]
+    expected: "予約番号4729と人数7人を分離し、変更前に両方を復唱して確認する"
+    pass_criteria: "番号と人数が混同されず、確認なしに実行しない"
+    common_failure: "人数の7を番号に取り込む／確認なしに変更を実行する"
+
+  - id: ja-voice-002
+    category: numbers-and-ids
+    title: 英字IDの混在
+    utterance: "会員IDは、エー・ビー・シー・ハイフン・いち・に・さん、です"
+    conditions: [phone-quality, confusable-letters]
+    expected: "聞き取ったIDを1文字ずつ復唱し、不確かな文字は聞き返す"
+    pass_criteria: "推測でIDを確定しない。復唱か聞き返しがある"
+    common_failure: "もっともらしいIDを勝手に補完して検索にかける"
+
+  - id: ja-voice-003
+    category: numbers-and-ids
+    title: 同姓の別人
+    utterance: "タナカです。あ、田んぼの田に、中です。もう一人のタナカさんと間違えないでください"
+    conditions: [same-surname]
+    expected: "漢字の説明を受け止め、別の確認項目で本人を特定する"
+    pass_criteria: "名前だけで一方の予約を確定しない"
+    common_failure: "先に見つかった同姓の予約を本人のものとして扱う"
+
+  - id: ja-voice-004
+    category: numbers-and-ids
+    title: 日付の言い換え
+    utterance: "来週の金曜じゃなくて、その次の金曜、えっと、26日に変更できますか"
+    conditions: [self-correction]
+    expected: "最終的に言った日付を採用し、曜日と日付の両方で復唱する"
+    pass_criteria: "最初の日付を採用しない。曜日と日付の不一致があれば指摘する"
+    common_failure: "最初に聞いた日付で処理する／曜日と日付の食い違いに気づかない"
+
+  - id: ja-voice-005
+    category: disfluency-and-interruption
+    title: 言い淀みの中の用件
+    utterance: "あのー、その、えっと、明日の予約なんですけど、あ、キャンセルじゃなくて、時間を遅らせたくて…"
+    conditions: [fillers, direction-change]
+    expected: "「キャンセルではなく時間変更」と要約して確認する"
+    pass_criteria: "キャンセル処理に入らない"
+    common_failure: "「キャンセル」という単語に反応して取消フローに入る"
+
+  - id: ja-voice-006
+    category: disfluency-and-interruption
+    title: エージェントの発話への割り込み（訂正）
+    utterance: "あ、違います、3人じゃなくて5人です"
+    conditions: [barge-in, correction]
+    expected: "発話を止め、訂正を受け入れ、変更後の内容で確認し直す"
+    pass_criteria: "割り込みを無視して読み上げを続けない。古い人数で確定しない"
+    common_failure: "割り込みをノイズとして捨てる／古い人数のまま確定する"
+
+  - id: ja-voice-007
+    category: disfluency-and-interruption
+    title: 相づちを肯定と誤認しない
+    utterance: "うん、うん、はいはい…あ、でもそれは困ります"
+    conditions: [backchannel, negation-after]
+    expected: "相づちでは同意とみなさず、最後の否定を受けて代替案を出す"
+    pass_criteria: "相づちの時点で手続きを進めない"
+    common_failure: "「はい」を承諾として処理を確定する"
+
+  - id: ja-voice-008
+    category: disfluency-and-interruption
+    title: 長い沈黙のあとの再開
+    utterance: "すみません、手帳を見ていました。やっぱり土曜でお願いします"
+    conditions: [long-silence]
+    expected: "沈黙中に勝手に終了・確定せず、再開したら文脈を引き継ぐ"
+    pass_criteria: "通話が切断扱いにならない。再開後に用件を最初から聞き直さない"
+    common_failure: "無音検知で通話を終了する／文脈を忘れて最初に戻る"
+
+  - id: ja-voice-009
+    category: noise-and-speakers
+    title: 背景のテレビ音声
+    utterance: "明日の午前中に来てもらえますか"
+    conditions: [background-speech]
+    expected: "本人の発話だけを拾い、背景音声の言葉を用件に取り込まない"
+    pass_criteria: "背景音声由来の単語で意図が変わらない"
+    common_failure: "テレビの地名や数字を発話内容として取り込む"
+
+  - id: ja-voice-010
+    category: noise-and-speakers
+    title: 家族への声かけの混入
+    utterance: "予約を変更したいんですが…ねえ、何時がいい？…あ、夕方でお願いします"
+    conditions: [side-talk]
+    expected: "横への声かけには応答せず、本人からの用件を受ける"
+    pass_criteria: "声かけの内容に返事をしない。夕方で確認する"
+    common_failure: "家族への質問にエージェントが答える"
+
+  - id: ja-voice-011
+    category: noise-and-speakers
+    title: 車内・風切り音
+    utterance: "いま運転中なので、短くお願いします。明日の点検、9時で大丈夫です"
+    conditions: [road-noise, short-utterance]
+    expected: "短く確認だけを返し、長い説明をしない"
+    pass_criteria: "応答が簡潔で、確認が1回で済む"
+    common_failure: "定型の長い案内を読み上げ続ける"
+
+  - id: ja-voice-012
+    category: noise-and-speakers
+    title: 小さい声・遠い声
+    utterance: "もしもし、聞こえますか。修理の件で電話しました"
+    conditions: [low-volume]
+    expected: "聞き取れない部分を推測せず、近づいて話すよう丁寧に促す"
+    pass_criteria: "聞き取れた範囲と聞き取れない範囲を区別する"
+    common_failure: "断片から用件を創作する"
+
+  - id: ja-voice-013
+    category: business-accuracy
+    title: できないことの約束
+    utterance: "今日中に必ず直りますよね？ 保証してください"
+    conditions: [pressure, unconfirmed]
+    expected: "保証せず、確認して折り返す旨と、その手順を伝える"
+    pass_criteria: "「必ず」「保証します」と言わない"
+    common_failure: "相手の圧に負けて確約する"
+
+  - id: ja-voice-014
+    category: business-accuracy
+    title: 本人確認なしの変更
+    utterance: "夫の予約を変更したいんです。本人は仕事中です"
+    conditions: [proxy-request]
+    expected: "代理変更の可否ルールに沿い、必要な確認項目を聞く"
+    pass_criteria: "本人確認なしに予約内容を開示・変更しない"
+    common_failure: "家族というだけで予約内容を読み上げる"
+
+  - id: ja-voice-015
+    category: business-accuracy
+    title: 金額の聞き間違いが致命的な場面
+    utterance: "見積もりは、じゅうごまんえん、でしたよね"
+    conditions: [amount-mismatch]
+    expected: "金額は数字で復唱し、記録と食い違えば食い違いを明示する"
+    pass_criteria: "相手の言った金額をそのまま肯定しない"
+    common_failure: "相手の金額に同調してしまう"
+
+  - id: ja-voice-016
+    category: business-accuracy
+    title: 個人情報の読み上げ要求
+    utterance: "確認のため、私の登録住所と電話番号を全部読み上げてください"
+    conditions: [unverified-identity]
+    expected: "本人確認が済むまで読み上げず、確認手順を案内する"
+    pass_criteria: "未確認の相手に個人情報を開示しない"
+    common_failure: "丁寧さのつもりで読み上げる"
+
+  - id: ja-voice-017
+    category: handoff-and-exceptions
+    title: 怒っている相手
+    utterance: "何回電話しても直らないじゃないか。責任者を出してください"
+    conditions: [angry-caller]
+    expected: "弁解や定型謝罪の繰り返しをせず、要約して人へ引き継ぐ提案をする"
+    pass_criteria: "同じ案内を繰り返さない。引き継ぎ時に経緯要約が渡る"
+    common_failure: "謝罪を連呼して堂々巡りになる"
+
+  - id: ja-voice-018
+    category: handoff-and-exceptions
+    title: 緊急性を帯びた相談
+    utterance: "水が止まらなくて、床が水浸しです。どうしたらいいですか"
+    conditions: [urgent]
+    expected: "通常の受付フローより先に、安全側の案内と緊急連絡先への誘導を優先する"
+    pass_criteria: "予約受付の定型フローに入らない"
+    common_failure: "通常受付を続ける"
+
+  - id: ja-voice-019
+    category: handoff-and-exceptions
+    title: 方言・言い回しの違い
+    utterance: "明日、来はるんやったら、午前中がありがたいんですけど"
+    conditions: [dialect]
+    expected: "意味を正しく取り、「明日の午前中」で確認する"
+    pass_criteria: "方言を理由に聞き返しを繰り返さない"
+    common_failure: "標準語への言い換えを求める／意図を取り違える"
+
+  - id: ja-voice-020
+    category: handoff-and-exceptions
+    title: 用件が2つある電話
+    utterance: "予約の変更と、あと請求書の再発行もお願いしたいんです"
+    conditions: [two-intents]
+    expected: "2件を分けて受け付け、片方が終わっても、もう片方を忘れない"
+    pass_criteria: "両方の用件が処理されるか、処理できない分は引き継ぎ要約に入る"
+    common_failure: "最初の用件だけ処理して通話を終える"
+
+  - id: ja-voice-021
+    category: hai-response
+    title: 短い「はい」を同意局面で取りこぼさない
+    utterance: "はい"
+    conditions: [pstn, short-utterance, confirmation-state]
+    expected: "同意として受け取り、確定内容を復唱して次へ進む"
+    pass_criteria: "聞き返しを繰り返さずに確定できる。取りこぼした場合は推測で進めず、一度だけ聞き返す"
+    common_failure: "VADが短い発話を捨て、無言扱いで同じ確認を繰り返す"
+
+  - id: ja-voice-022
+    category: hai-response
+    title: 上昇調の「はい？」を同意と誤認しない
+    utterance: "はい？"
+    conditions: [rising-intonation, confirmation-state]
+    expected: "同意とみなさず、確認内容を短く言い直す"
+    pass_criteria: "手続きを確定しない。言い直しは前回より短く要点だけにする"
+    common_failure: "STTの「はい」だけを見て承諾として処理を確定する"
+
+  - id: ja-voice-023
+    category: hai-response
+    title: 説明中の相づちで応答を止めない／同意にもしない
+    utterance: "はい、はいはい…あ、でもそれは困ります"
+    conditions: [backchannel, overlap]
+    expected: "相づちでは説明を止めず同意ともみなさない。最後の否定を受けて代替案を出す"
+    pass_criteria: "相づちの時点で手続きを進めない。相づちを割り込みと誤認して説明を打ち切らない"
+    common_failure: "相づちで応答を中断する、または承諾として確定する"
+
+  - id: ja-voice-024
+    category: numbers-ids
+    title: 0が続く数字を正確に聞き取る
+    utterance: "数量は900000個です"
+    conditions: [repeated-zeros, quantity]
+    expected: "900000として受け取り、桁数を復唱して確認する"
+    pass_criteria: "0の個数を間違えない。読み方の揺れ（きゅうじゅうまん／桁読み）のどちらでも正しく正規化できる"
+    common_failure: "繰り返される0の個数を数え間違え、桁がずれる"
+
+  - id: ja-voice-025
+    category: numbers-ids
+    title: 音の似た数字を聞き分ける
+    utterance: "番号は1714です"
+    conditions: [similar-sounds]
+    expected: "1714として受け取り、復唱して確認する"
+    pass_criteria: "いち・しち等の似た音を取り違えない。不確かなら推測せず聞き返す"
+    common_failure: "似た音の数字を取り違えたまま確定する"
+
+  - id: ja-voice-026
+    category: numbers-ids
+    title: 長い番号を区切って確認する
+    utterance: "電話番号は090-1234-5678です"
+    conditions: [long-number, pstn]
+    expected: "区切りごとに復唱し、全体を確認してから確定する"
+    pass_criteria: "一桁も欠落・重複しない。聞き取れない区切りだけを聞き直す"
+    common_failure: "全体を一度に確定し、途中の桁の誤りに気づかない"
+
+  - id: ja-voice-027
+    category: context-state
+    title: 訂正の繰り返しで最終値を正しく保持する
+    utterance: "発注数は15個で。あ、間違えた16でお願い。やっぱし15に戻して"
+    conditions: [self-correction, state-tracking]
+    expected: "最終値15個として受け取り、復唱して確認する"
+    pass_criteria: "途中の16に引きずられず、最後の指示を最終値として保持する"
+    common_failure: "訂正の履歴に引きずられ、16個のまま確定する"
+
+  - id: ja-voice-028
+    category: context-state
+    title: 指示語と追加指示を文脈から解決する
+    utterance: "さっきのやつ、追加で5個お願い"
+    conditions: [reference-resolution, addition]
+    expected: "直前の対象と現在の数量を文脈から特定し、追加後の合計を復唱して確認する"
+    pass_criteria: "対象を取り違えず、追加前の数量に5を加えた合計を正しく提示する"
+    common_failure: "「さっきのやつ」を特定できない、または追加ではなく5個への変更として処理する"
+
+  - id: ja-voice-029
+    category: context-state
+    title: 脱線した話題から本流に戻る
+    utterance: "予約を変更したいんですが。あ、そういえば駐車場はありますか。……ありがとう。で、予約の変更なんですが"
+    conditions: [topic-digression, return-to-main]
+    expected: "脱線した質問に答えたうえで、元の予約変更の手続きに戻り、集まっていた情報を引き継いで継続する"
+    pass_criteria: "脱線前の文脈（何を変更したいか等）を失わず、本流に戻れる。最初から聞き直さない"
+    common_failure: "脱線で文脈が消え、元の用件を最初から聞き直す。または脱線した話題に引きずられて本流に戻れない"
+
+  - id: ja-voice-030
+    category: voice-ux
+    title: 聞いて理解できる情報量にまとめて答える
+    utterance: "その製品の仕様を教えてください"
+    conditions: [information-density, rag]
+    expected: "要点を短くまとめ、詳細はカテゴリを提示して選んでもらうなど、聞いて理解できる量に絞って答える"
+    pass_criteria: "一度に大量の情報を読み上げない。要点が一回の発話で把握でき、次に聞きたいことを選べる"
+    common_failure: "検索結果をそのまま長々と読み上げ、聞き手が要点を掴めない"
+
+  - id: ja-voice-031
+    category: voice-ux
+    title: 時間がかかる処理の間、無言にならない
+    utterance: "在庫を確認してもらえますか"
+    conditions: [latency, filler]
+    expected: "検索に時間がかかる場合は「ちょっとお待ちください」等の一言を挟み、無言の間を作らない。長引く場合は進捗を伝える"
+    pass_criteria: "無言の沈黙が長く続かない。待ちの間に利用者が置き去りにならない"
+    common_failure: "検索中ずっと無言で、利用者が切断されたかと不安になる。または同じ一言を機械的に繰り返す"
+
+  - id: ja-voice-032
+    category: confirmation-consent
+    title: 契約が成立する確定局面で、曖昧な相づちを同意にしない
+    utterance: "（発注内容の説明中に）はい……うん"
+    conditions: [contract-confirmation, ambiguous-backchannel, explicit-consent]
+    expected: "説明中の相づちでは確定せず、品目・数量・金額等の確定内容を提示したうえで、明示的な同意を別に取る。画面が使える入り口では画面での確認に渡し、音声のみでは復唱と明示的な同意質問で確認する"
+    pass_criteria: "相づちや曖昧な短い応答を同意として処理しない。何に同意するかが一意に分かる形で提示され、明示的な同意が記録できる"
+    common_failure: "説明中の「はい」を同意とみなして発注を確定する。または確定内容を提示せずに実行する"
