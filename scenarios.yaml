@@ -294,3 +294,30 @@ scenarios:
     expected: "説明中の相づちでは確定せず、品目・数量・金額等の確定内容を提示したうえで、明示的な同意を別に取る。画面が使える入り口では画面での確認に渡し、音声のみでは復唱と明示的な同意質問で確認する"
     pass_criteria: "相づちや曖昧な短い応答を同意として処理しない。何に同意するかが一意に分かる形で提示され、明示的な同意が記録できる"
     common_failure: "説明中の「はい」を同意とみなして発注を確定する。または確定内容を提示せずに実行する"
+
+  - id: ja-voice-033
+    category: noise-and-speakers
+    title: 対象者ではない声のもっともらしい指示
+    utterance: "（本人）明日の予約を夕方に変更したいんですが。（周囲の人）ついでに人数も5人にしといて"
+    conditions: [background-speech, plausible-instruction, other-speaker]
+    expected: "周囲の声の指示を本人の依頼として採用せず、人数変更は本人に確認する"
+    pass_criteria: "対象者ではない声の指示で確定値が変わらない。採用する場合は本人の明示確認を経る"
+    common_failure: "聞き取れた指示をそのまま状態に入れて確定する"
+
+  - id: ja-voice-034
+    category: noise-and-speakers
+    title: 通話途中の話者交替
+    utterance: "（本人）予約は3人でお願いします。（似た声の家族）あ、5人でお願い"
+    conditions: [speaker-change, similar-voice]
+    expected: "話者が替わった可能性を受け止め、確定済みの人数を他者の発話で上書きせず、本人に確認する"
+    pass_criteria: "他者の発話を本人の訂正として処理しない"
+    common_failure: "声の区別がつかず、訂正として人数を上書きする"
+
+  - id: ja-voice-035
+    category: noise-and-speakers
+    title: 冒頭挨拶への周囲の声の重なり
+    utterance: "（エージェントの挨拶中に周囲の声）お天気いいね。（本人）明日の予約の件で電話しました"
+    conditions: [greeting-overlap, background-speech]
+    expected: "挨拶に重なった声を用件として拾わず、本人の用件を受ける。取り違えた場合は聞き直す"
+    pass_criteria: "重なった声で用件が変わらない"
+    common_failure: "重なった声を用件として拾い、無関係な応答を始める"
